@@ -1,0 +1,43 @@
+'use client';
+
+import React, { useState } from 'react';
+import { supabase } from '../../lib/supabase';
+
+export default function VideoTools() {
+  const [message, setMessage] = useState('');
+  const [uploading, setUploading] = useState(false);
+
+  const handleVideoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploading(true);
+    setMessage('Uploading large video to cloud...');
+
+    const fileName = `videos/${Date.now()}-${file.name}`;
+
+    const { error } = await supabase.storage.from('media').upload(fileName, file, {
+      cacheControl: '3600',
+      upsert: false,
+    });
+
+    if (error) {
+      setMessage('Upload failed: ' + error.message);
+    } else {
+      setMessage(`Video uploaded successfully! (${(file.size / 1024 / 1024 / 1024).toFixed(2)} GB)`);
+    }
+    setUploading(false);
+  };
+
+  return (
+    <div>
+      <label className="cursor-pointer bg-purple-600 px-6 py-3 rounded-lg inline-block">
+        Upload Video (supports large files)
+        <input type="file" accept="video/*" className="hidden" onChange={handleVideoUpload} />
+      </label>
+
+      {uploading && <p className="mt-4 text-purple-400">Uploading...</p>}
+      {message && <p className="mt-4 text-emerald-400">{message}</p>}
+    </div>
+  );
+}
